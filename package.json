@@ -1,0 +1,36 @@
+{
+  "name": "pixel-fermenter",
+  "version": "1.1.0",
+  "private": true,
+  "description": "Turn crisp images into 8bit and 4bit electronic patina with a local-first Electron desktop app.",
+  "main": "electron-main.cjs",
+  "scripts": {
+    "start": "node start.cjs",
+    "start:desktop": "electron .",
+    "test": "node tests/engine.test.js"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/PassionCR7/pixel-fermenter.git"
+  },
+  "keywords": [
+    "8bit",
+    "pixel-art",
+    "image-quantization",
+    "dithering",
+    "electron",
+    "offline"
+  ],
+  "author": "PassionCR7",
+  "license": "MIT",
+  "bugs": {
+    "url": "https://github.com/PassionCR7/pixel-fermenter/issues"
+  },
+  "homepage": "https://github.com/PassionCR7/pixel-fermenter#readme",
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "devDependencies": {
+    "electron": "^45.8.3"
+  }
+}

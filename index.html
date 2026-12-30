@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="本地图片像素化与 8bit / 4bit 色彩量化工具，支持粘贴、拖拽和常见网络图片格式。">
+  <title>8BIT PICTURE - 梗图量化器</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23c7f464'/%3E%3Cpath d='M7 7h7v7H7zm11 0h7v7h-7zM7 18h7v7H7zm11 0h7v7h-7z' fill='%23111419'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="styles.css">
+  <script defer src="vendor/UTIF.js"></script>
+  <script defer src="pixel-engine.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <div class="noise" aria-hidden="true"></div>
+  <header class="topbar">
+    <a class="brand" href="./" aria-label="8BIT PICTURE 首页">
+      <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+      <span>8BIT<span class="brand-slash">/</span>PICTURE</span>
+    </a>
+    <div class="local-badge"><span></span>本地运行 · 图片不上传</div>
+  </header>
+
+  <main class="app-shell">
+    <section class="intro">
+      <div>
+        <p class="eyebrow">IMAGE DEGRADER / V1.0</p>
+        <h1>把高清原图，<br><span>压缩成电子包浆。</span></h1>
+      </div>
+      <p class="intro-copy">低分辨率像素块 × 有限色板 × 有序抖动。<br>像被反复转发的梗图，也像大模型被量化后的笨办法。</p>
+    </section>
+
+    <section class="workspace">
+      <aside class="control-panel">
+        <div class="panel-heading">
+          <span class="step-number">01</span>
+          <h2>丢进原图</h2>
+        </div>
+
+        <div id="drop-zone" class="drop-zone" role="button" tabindex="0" aria-label="选择、拖拽或粘贴图片">
+          <input id="file-input" type="file" hidden accept="image/*,.jpg,.jpeg,.png,.webp,.gif,.bmp,.avif,.svg,.ico,.tif,.tiff">
+          <div class="upload-icon" aria-hidden="true">
+            <svg viewBox="0 0 32 32"><path d="M16 22V5m0 0-6 6m6-6 6 6M5 20v7h22v-7"/></svg>
+          </div>
+          <strong>拖拽图片到这里</strong>
+          <span>或者直接 <kbd>Ctrl</kbd><b>+</b><kbd>V</kbd> 粘贴</span>
+          <button id="choose-button" class="button button-primary" type="button">选择图片</button>
+          <button id="clipboard-button" class="text-button" type="button">读取系统剪贴板</button>
+        </div>
+
+        <div class="format-line">JPG / PNG / WEBP / GIF / BMP / AVIF / SVG / ICO / TIFF</div>
+        <button id="demo-button" class="demo-button" type="button"><span>▦</span> 没有素材？生成一张演示图</button>
+
+        <div class="divider"></div>
+
+        <div class="panel-heading compact">
+          <span class="step-number">02</span>
+          <h2>调节量化程度</h2>
+        </div>
+
+        <div class="preset-group" aria-label="量化预设">
+          <button class="preset active" type="button" data-preset="8bit"><strong>8bit</strong><span>256 色 · 轻度包浆</span></button>
+          <button class="preset" type="button" data-preset="4bit"><strong>4bit</strong><span>16 色 · 重度抽象</span></button>
+        </div>
+
+        <div class="control">
+          <div class="control-label"><label for="pixel-size">像素块大小</label><output id="pixel-size-value">8 px</output></div>
+          <input id="pixel-size" type="range" min="2" max="32" step="1" value="8">
+          <div class="range-ends"><span>细腻</span><span>抽象</span></div>
+        </div>
+
+        <div class="control">
+          <div class="control-label"><label for="color-count">色板数量</label><output id="color-count-value">256 色</output></div>
+          <input id="color-count" type="range" min="4" max="256" step="1" value="256">
+          <div class="range-ends"><span>4 色</span><span>256 色</span></div>
+        </div>
+
+        <div class="control">
+          <div class="control-label"><label for="dither">抖动噪点</label><output id="dither-value">12%</output></div>
+          <input id="dither" type="range" min="0" max="48" step="1" value="12">
+          <div class="range-ends"><span>平涂</span><span>颗粒</span></div>
+        </div>
+
+        <div class="control">
+          <div class="control-label"><label for="softness">边缘柔化</label><output id="softness-value">0.4 px</output></div>
+          <input id="softness" type="range" min="0" max="2" step="0.1" value="0.4">
+          <div class="range-ends"><span>锐利</span><span>模糊</span></div>
+        </div>
+
+        <button id="reset-button" class="reset-button" type="button">↺ 恢复 8bit 默认参数</button>
+      </aside>
+
+      <section class="preview-panel">
+        <div class="preview-toolbar">
+          <div class="image-status"><span id="status-dot" class="status-dot"></span><span id="status-text">等待图片</span></div>
+          <div id="image-meta" class="image-meta">尚未载入素材</div>
+        </div>
+
+        <div class="canvases">
+          <article class="image-card">
+            <div class="card-label"><span>INPUT</span><strong>原图</strong></div>
+            <div class="canvas-wrap">
+              <canvas id="original-canvas" aria-label="原始图片"></canvas>
+              <div id="original-placeholder" class="canvas-placeholder"><span>01</span><p>原图会出现在这里</p></div>
+            </div>
+          </article>
+          <article class="image-card result-card">
+            <div class="card-label"><span>OUTPUT</span><strong>量化结果</strong></div>
+            <div class="canvas-wrap">
+              <canvas id="result-canvas" aria-label="量化后的图片"></canvas>
+              <div id="result-placeholder" class="canvas-placeholder accent-placeholder"><span>8bit</span><p>电子包浆生成区</p></div>
+              <div id="processing" class="processing" hidden><div class="loader"></div><span>正在量化...</span></div>
+            </div>
+          </article>
+        </div>
+
+        <div id="palette-strip" class="palette-strip" aria-label="当前提取色板" hidden></div>
+
+        <div class="export-bar">
+          <div class="export-fields">
+            <label>尺寸
+              <select id="export-size">
+                <option value="original">原始尺寸</option>
+                <option value="2048">长边 2048 px</option>
+                <option value="1024">长边 1024 px</option>
+              </select>
+            </label>
+            <label>格式
+              <select id="export-format">
+                <option value="png">PNG</option>
+                <option value="jpeg">JPG</option>
+                <option value="webp">WEBP</option>
+              </select>
+            </label>
+          </div>
+          <div class="export-actions">
+            <button id="copy-button" class="button button-secondary" type="button" disabled>复制结果</button>
+            <button id="download-button" class="button button-primary download-button" type="button" disabled>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0 5-5m-5 5-5-5M4 18v3h16v-3"/></svg>
+              下载图片
+            </button>
+          </div>
+        </div>
+      </section>
+    </section>
+
+    <footer>
+      <span>NO SERVER. NO TRACKING. JUST PIXELS.</span>
+      <span>动图取第一帧 · 多页 TIFF 取第一页 · 超大图导出长边限制 6000 px</span>
+    </footer>
+  </main>
+
+  <div id="drop-overlay" class="drop-overlay" hidden><div><span>＋</span><strong>松手，开始量化</strong></div></div>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+</body>
+</html>
